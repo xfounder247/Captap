@@ -293,8 +293,10 @@ export function createApp(cfg: Config) {
   // ---------- customer app: every query is filtered by the signed-in phone ----------
   route('GET', '/my/cards', 'customer', async c => pool.tx(null, async q => {
     const cards = await q(`SELECT c.business_id, c.id, b.name AS business, c.name, coalesce(a.balance,0) AS points,
+      r.redeem_points, r.redeem_paise, r.min_redeem_points,
       coalesce((SELECT granted FROM customer_consents k WHERE k.business_id=c.business_id AND k.customer_id=c.id ORDER BY k.id DESC LIMIT 1),false) AS marketing_consent
       FROM customers c JOIN businesses b ON b.id=c.business_id
+      JOIN loyalty_rules r ON r.business_id=c.business_id
       LEFT JOIN loyalty_accounts a ON a.business_id=c.business_id AND a.customer_id=c.id
       WHERE c.phone=$1 AND c.deleted_at IS NULL`, [c.claims.phone]);
     for (const card of cards) {
