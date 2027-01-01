@@ -1,0 +1,15 @@
+# The app listens only on this machine; see DEPLOY.md. Set DB_PASSWORD and JWT_SECRET in .env.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment: { POSTGRES_PASSWORD: "${DB_PASSWORD}", POSTGRES_DB: onetap }
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 3s, retries: 20 }
+  app:
+    build: .
+    restart: unless-stopped
+    environment: { DATABASE_URL: "postgres://postgres:${DB_PASSWORD}@db:5432/onetap", JWT_SECRET: "${JWT_SECRET}", ADMIN_PHONE: "${ADMIN_PHONE}" }
+    ports: ["127.0.0.1:${APP_PORT:-3000}:3000"]
+    depends_on: { db: { condition: service_healthy } }
+volumes: { data: {} }
